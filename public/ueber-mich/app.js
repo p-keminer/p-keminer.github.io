@@ -3,10 +3,10 @@ import { profileTextGraphics } from './profile-text-graphics.js?v=2026-12-14-pro
 const viewer = document.querySelector('[data-profile-readme]');
 const profileFocus = document.querySelector('.profile-focus');
 const languageButtons = [...document.querySelectorAll('[data-profile-language]')];
+const profilePageVersion = '2026-12-14-profile-fix';
 let activeLanguage = null;
 
-function createTextSemantics(language, segmentCount) {
-  const template = document.querySelector(`#profile-text-${language}`);
+function createTextSemantics(template, segmentCount) {
   const sections = Array.from({ length: segmentCount }, () => {
     const section = document.createElement('div');
     section.className = 'profile-readme__semantics';
@@ -33,7 +33,22 @@ function renderProfile(language) {
 
   const content = document.createDocumentFragment();
   const graphics = profileTextGraphics[resolvedLanguage];
-  const semantics = createTextSemantics(resolvedLanguage, graphics.length);
+  const template = document.querySelector(`#profile-text-${resolvedLanguage}`);
+  const segmentMarkers = template.content.querySelectorAll('[data-profile-segment]');
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set('lang', resolvedLanguage);
+  nextUrl.searchParams.delete('view');
+
+  // A cached page from before the profile update still declares four segments.
+  if (segmentMarkers.length !== graphics.length) {
+    if (nextUrl.searchParams.get('v') !== profilePageVersion) {
+      nextUrl.searchParams.set('v', profilePageVersion);
+      window.location.replace(nextUrl);
+    }
+    return;
+  }
+
+  const semantics = createTextSemantics(template, graphics.length);
   for (const [index, graphic] of graphics.entries()) {
     const graphicTemplate = document.createElement('template');
     // Generated only from the checked-in SVG assets, never from user input.
@@ -60,9 +75,6 @@ function renderProfile(language) {
     );
   }
 
-  const nextUrl = new URL(window.location.href);
-  nextUrl.searchParams.set('lang', resolvedLanguage);
-  nextUrl.searchParams.delete('view');
   window.history.replaceState(null, '', nextUrl);
 }
 
