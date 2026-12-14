@@ -1423,7 +1423,7 @@ function renderRoomHotspots(
                Leistungsnachweise werden geöffnet&nbsp;&hellip;
              </div>
              <iframe
-                src="/leistungsnachweise/index.html?v=2026-12-14-profile-bio"
+                src="/leistungsnachweise/index.html?v=2026-12-14-profile-bilingual"
                 title="Leistungsnachweise"
                 loading="eager"
                 referrerpolicy="no-referrer"
@@ -1460,7 +1460,7 @@ function renderRoomHotspots(
                &Uuml;ber-mich-Seite wird ge&ouml;ffnet&nbsp;&hellip;
              </div>
              <iframe
-                src="/ueber-mich/?v=2026-12-14-profile-bio"
+                src="/ueber-mich/?v=2026-12-14-profile-bilingual"
                title="Über mich"
                 loading="eager"
                 referrerpolicy="no-referrer"
@@ -1497,7 +1497,7 @@ function renderRoomHotspots(
                Portfolio wird ge&ouml;ffnet&nbsp;&hellip;
              </div>
              <iframe
-                src="/portfolio/index.html?v=2026-12-14-profile-bio"
+                src="/portfolio/index.html?v=2026-12-14-profile-bilingual"
                 title="Portfolio"
                 loading="eager"
                 referrerpolicy="no-referrer"

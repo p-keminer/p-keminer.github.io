@@ -1,8 +1,10 @@
 import { profileTextGraphics } from './profile-text-graphics.js?v=2026-12-14-profile';
 
 const viewer = document.querySelector('[data-profile-readme]');
+const profileBio = document.querySelector('[data-profile-bio-en]');
+const germanBio = profileBio?.textContent.trim();
 const languageButtons = [...document.querySelectorAll('[data-profile-language]')];
-const profilePageVersion = '2026-12-14-profile-bio';
+const profilePageVersion = '2026-12-14-profile-bilingual';
 let activeLanguage = null;
 
 function createTextSemantics(template, segmentCount) {
@@ -39,7 +41,7 @@ function renderProfile(language) {
   nextUrl.searchParams.delete('view');
 
   // Cached pages may have the old sidebar or a different number of sections.
-  if (segmentMarkers.length !== graphics.length || document.querySelector('.profile-handle')) {
+  if (!profileBio || segmentMarkers.length !== graphics.length) {
     if (nextUrl.searchParams.get('v') !== profilePageVersion) {
       nextUrl.searchParams.set('v', profilePageVersion);
       window.location.replace(nextUrl);
@@ -61,6 +63,8 @@ function renderProfile(language) {
   viewer.replaceChildren(content);
   for (const svg of viewer.querySelectorAll('svg')) svg.setCurrentTime(0);
   viewer.lang = resolvedLanguage;
+  profileBio.textContent = resolvedLanguage === 'en' ? profileBio.dataset.profileBioEn : germanBio;
+  profileBio.lang = resolvedLanguage;
   activeLanguage = resolvedLanguage;
 
   for (const button of languageButtons) {

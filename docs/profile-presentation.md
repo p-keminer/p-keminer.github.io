@@ -13,8 +13,8 @@ kopieren. Ein separater, nur visuell ausgeblendeter HTML-Textbaum enthält
 Die redundanten SVGs sind `aria-hidden`, damit Inhalte nicht doppelt vorgelesen
 werden.
 
-Beim Sprachwechsel werden Darstellung und semantische Inhalte aktualisiert.
-Die englische Kurzbeschreibung in der Seitenleiste ist fest im HTML hinterlegt.
+Beim Sprachwechsel werden Darstellung, semantische Inhalte und die Kurzbeschreibung
+in der Seitenleiste aktualisiert. Beide Fassungen der Kurzbeschreibung stehen im HTML.
 Die SVG-Animationen beginnen neu. Die gewählte Sprache steht im URL-Parameter
 `lang`; beispielsweise öffnet `/ueber-mich/?lang=en` die englische Fassung.
 
