@@ -1,10 +1,10 @@
-import { profileTextGraphics } from './profile-text-graphics.js?v=2026-12-14-profile';
+import { profileTextGraphics } from './profile-text-graphics.js?v=2026-12-14-profile-hardware';
 
 const viewer = document.querySelector('[data-profile-readme]');
 const profileBio = document.querySelector('[data-profile-bio-en]');
 const germanBio = profileBio?.textContent.trim();
 const languageButtons = [...document.querySelectorAll('[data-profile-language]')];
-const profilePageVersion = '2026-12-14-profile-bilingual';
+const profilePageVersion = '2026-12-14-profile-hardware';
 let activeLanguage = null;
 
 function createTextSemantics(template, segmentCount) {
@@ -40,8 +40,8 @@ function renderProfile(language) {
   nextUrl.searchParams.set('lang', resolvedLanguage);
   nextUrl.searchParams.delete('view');
 
-  // Cached pages may have the old sidebar or a different number of sections.
-  if (!profileBio || segmentMarkers.length !== graphics.length) {
+  // Keep the text templates and the generated drawings on the same revision.
+  if (viewer.dataset.profileRevision !== profilePageVersion || !profileBio || segmentMarkers.length !== graphics.length) {
     if (nextUrl.searchParams.get('v') !== profilePageVersion) {
       nextUrl.searchParams.set('v', profilePageVersion);
       window.location.replace(nextUrl);
