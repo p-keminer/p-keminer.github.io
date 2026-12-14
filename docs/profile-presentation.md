@@ -13,8 +13,9 @@ kopieren. Ein separater, nur visuell ausgeblendeter HTML-Textbaum enthält
 Die redundanten SVGs sind `aria-hidden`, damit Inhalte nicht doppelt vorgelesen
 werden.
 
-Beim Sprachwechsel werden Darstellung, semantische Inhalte und die Kurzbeschreibung
-in der Seitenleiste aktualisiert. Die SVG-Animationen beginnen neu. Die gewählte Sprache steht im URL-Parameter
+Beim Sprachwechsel werden Darstellung und semantische Inhalte aktualisiert.
+Die englische Kurzbeschreibung in der Seitenleiste ist fest im HTML hinterlegt.
+Die SVG-Animationen beginnen neu. Die gewählte Sprache steht im URL-Parameter
 `lang`; beispielsweise öffnet `/ueber-mich/?lang=en` die englische Fassung.
 
 Die SVG-Quellen enthalten je einen Abschnitt. Dieser Befehl prüft die
@@ -32,8 +33,7 @@ Bei Änderungen am GitHub-Profil die SVG-Quellen übernehmen, das Modul neu
 erzeugen und die semantischen HTML-Vorlagen in `public/ueber-mich/index.html` mit
 `scripts/profile-content.json` aus dem Profil-Repository abgleichen. Die
 `data-profile-segment`-Markierungen ordnen die Vorlagen dem Profiltext und Tech
-Stack zu. Die Kurzbeschreibung übernimmt den ersten Absatz der gewählten Sprache.
-Anschließend prüfen:
+Stack zu. Anschließend prüfen:
 
 ```sh
 python scripts/generate_profile_text_graphics.py --check

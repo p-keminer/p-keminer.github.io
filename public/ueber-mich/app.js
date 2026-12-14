@@ -1,9 +1,8 @@
 import { profileTextGraphics } from './profile-text-graphics.js?v=2026-12-14-profile';
 
 const viewer = document.querySelector('[data-profile-readme]');
-const profileFocus = document.querySelector('.profile-focus');
 const languageButtons = [...document.querySelectorAll('[data-profile-language]')];
-const profilePageVersion = '2026-12-14-profile-fix';
+const profilePageVersion = '2026-12-14-profile-bio';
 let activeLanguage = null;
 
 function createTextSemantics(template, segmentCount) {
@@ -39,8 +38,8 @@ function renderProfile(language) {
   nextUrl.searchParams.set('lang', resolvedLanguage);
   nextUrl.searchParams.delete('view');
 
-  // A cached page from before the profile update still declares four segments.
-  if (segmentMarkers.length !== graphics.length) {
+  // Cached pages may have the old sidebar or a different number of sections.
+  if (segmentMarkers.length !== graphics.length || document.querySelector('.profile-handle')) {
     if (nextUrl.searchParams.get('v') !== profilePageVersion) {
       nextUrl.searchParams.set('v', profilePageVersion);
       window.location.replace(nextUrl);
@@ -62,10 +61,6 @@ function renderProfile(language) {
   viewer.replaceChildren(content);
   for (const svg of viewer.querySelectorAll('svg')) svg.setCurrentTime(0);
   viewer.lang = resolvedLanguage;
-  if (profileFocus) {
-    profileFocus.textContent = semantics[0].querySelector('p').textContent;
-    profileFocus.lang = resolvedLanguage;
-  }
   activeLanguage = resolvedLanguage;
 
   for (const button of languageButtons) {
