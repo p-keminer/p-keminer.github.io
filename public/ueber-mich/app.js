@@ -1,10 +1,10 @@
-import { profileTextGraphics } from './profile-text-graphics.js?v=2026-12-14-profile-hardware';
+import { profileTextGraphics } from './profile-text-graphics.js?v=2026-12-14-profile-hardware-2';
 
 const viewer = document.querySelector('[data-profile-readme]');
 const profileBio = document.querySelector('[data-profile-bio-en]');
 const germanBio = profileBio?.textContent.trim();
 const languageButtons = [...document.querySelectorAll('[data-profile-language]')];
-const profilePageVersion = '2026-12-14-profile-hardware';
+const profilePageVersion = '2026-12-14-profile-hardware-2';
 let activeLanguage = null;
 
 function createTextSemantics(template, segmentCount) {
