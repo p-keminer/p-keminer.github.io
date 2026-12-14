@@ -1,17 +1,14 @@
 """Generate selectable inline SVG segments without changing the source artwork.
 
 Run from any directory with Python 3.10+: python scripts/generate_profile_text_graphics.py
-Use --check to verify the checked-in module without writing it. Each original
-segment contains the entire drawing and only changes its viewBox. This generator
-keeps each complete visible drawing element once, including its original SMIL.
-It deliberately rejects unfamiliar geometry or elements crossing a cut boundary
-instead of silently dropping or clipping text.
+Use --check to verify the checked-in module without writing it. The upstream
+graphics are already split into two SVGs per language. This generator checks
+their markup and viewBoxes and preserves the visible drawing and SMIL.
 """
 
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -23,27 +20,14 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "public" / "ueber-mich" / "assets"
 OUTPUT = ROOT / "public" / "ueber-mich" / "profile-text-graphics.js"
 SVG = "{http://www.w3.org/2000/svg}"
-SEGMENTS = ("intro", "project-arm", "project-alarm", "rest")
-# The existing GitHub badge path lies in a 16 x 16 box. A different path must be
-# reviewed before assuming these bounds; no general SVG path parser is needed.
-BADGE_PATH_SHA256 = "b8044aea788097d74859d07d5d5b13993d400d138187779e48c39b2c2ff2d6e3"
-ALLOWED_TAGS = {"svg", "title", "metadata", "rect", "g", "text", "line", "path", "animate"}
+SEGMENTS = ("intro", "rest")
+ALLOWED_TAGS = {"svg", "title", "metadata", "rect", "g", "text", "line", "animate"}
 ET.register_namespace("", SVG[1:-1])
 
 
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise ValueError(message)
-
-
-def signature(element: ET.Element) -> tuple:
-    """Compare authored content/attributes, ignoring serialization whitespace."""
-    return (
-        element.tag,
-        tuple(sorted(element.attrib.items())),
-        (element.text or "").strip(),
-        tuple(signature(child) for child in element),
-    )
 
 
 def validate_markup(root: ET.Element) -> None:
@@ -82,13 +66,6 @@ def vertical_bounds(element: ET.Element) -> tuple[float, float]:
         half_stroke = float(element.get("stroke-width", "1")) / 2
         y1, y2 = float(element.attrib["y1"]), float(element.attrib["y2"])
         return min(y1, y2) - half_stroke, max(y1, y2) + half_stroke
-    if tag == "path":
-        require(hashlib.sha256(element.attrib["d"].encode()).hexdigest() == BADGE_PATH_SHA256,
-                "Unknown badge path needs a bounds review")
-        translate = re.fullmatch(r"translate\(([-\d.]+)\s+([-\d.]+)\)", element.get("transform", ""))
-        require(translate is not None, "Unknown badge transform")
-        y = float(translate.group(2))
-        return y, y + 16
     if tag == "g":
         require("transform" not in element.attrib, "Transformed group needs a bounds review")
         bounds = [vertical_bounds(child) for child in element if child.tag != SVG + "animate"]
@@ -100,68 +77,49 @@ def vertical_bounds(element: ET.Element) -> tuple[float, float]:
 def generate_language(language: str) -> tuple[list[str], dict]:
     paths = [ASSETS / f"profile-{language}-{segment}.svg" for segment in SEGMENTS]
     roots = [ET.parse(path).getroot() for path in paths]
-    for root in roots:
+    previous_bottom = 0.0
+    source_hash = roots[0].findtext(SVG + "metadata")
+
+    strings, counts = [], []
+    for segment, root in zip(SEGMENTS, roots):
         validate_markup(root)
-        require([child.tag for child in root] == [SVG + x for x in ("title", "metadata", "rect", "g")],
+        require(root.tag == SVG + "svg" and root.get("lang") == language,
+                "Unexpected source SVG or language")
+        require([node.tag for node in root[:3]] == [SVG + name for name in ("title", "metadata", "rect")],
                 "Unexpected root drawing structure")
-    groups = [root.find(SVG + "g") for root in roots]
-    require(all(signature(group) == signature(groups[0]) for group in groups),
-            f"{language}: source segments no longer contain the same original artwork")
-    require(all(signature(root.find(SVG + "rect")) == signature(roots[0].find(SVG + "rect"))
-                for root in roots), f"{language}: inconsistent background rectangles")
-    boxes = [tuple(map(float, root.attrib["viewBox"].split())) for root in roots]
-    require(all(x == 0 and width == 1200 for x, _, width, _ in boxes), "Unexpected horizontal viewBox")
-    require(boxes[0][1] == 0 and all(boxes[i][1] + boxes[i][3] == boxes[i + 1][1]
-                                   for i in range(len(boxes) - 1)), "ViewBox gap or overlap")
-    require(boxes[-1][1] + boxes[-1][3] == float(roots[0].find(SVG + "rect").attrib["height"]),
-            "ViewBoxes do not cover the full drawing")
+        require(len(root) > 3 and all(node.tag == SVG + "g" for node in root[3:]),
+                "Unexpected drawing elements")
+        require(source_hash and root.findtext(SVG + "metadata") == source_hash,
+                "Source segments are from different profile versions")
 
-    original_children = list(groups[0])
-    selected: list[list[int]] = [[] for _ in SEGMENTS]
-    for index, child in enumerate(original_children):
-        low, high = vertical_bounds(child)
-        owners = [i for i, (_, top, _, height) in enumerate(boxes)
-                  if low >= top and high <= top + height]
-        require(len(owners) == 1,
-                f"{language}: element {index} crosses a cut or lies outside all segments ({low}, {high})")
-        selected[owners[0]].append(index)
-    require([index for indices in selected for index in indices] == list(range(len(original_children))),
-            "Drawing order changed while partitioning")
+        x, top, width, height = map(float, root.attrib["viewBox"].split())
+        bottom = top + height
+        require(x == 0 and width == float(root.attrib["width"]) == 1200, "Unexpected horizontal viewBox")
+        require(top == previous_bottom and height == float(root.attrib["height"]), "ViewBox gap or overlap")
+        for group in root[3:]:
+            low, high = vertical_bounds(group)
+            require(top <= low <= high <= bottom,
+                    f"{language}/{segment}: drawing crosses the viewBox ({low}, {high})")
+        previous_bottom = bottom
 
-    strings, counts, output_children = [], [], []
-    for index, root in enumerate(roots):
-        result = deepcopy(root)
-        result.remove(result.find(SVG + "title"))
-        result.attrib.pop("role", None)
-        result.attrib.pop("aria-labelledby", None)
-        result.set("class", "profile-readme__segment")
-        result.set("aria-hidden", "true")
-        result.set("focusable", "false")
-        group = result.find(SVG + "g")
-        for child in list(group):
-            group.remove(child)
-        for child_index in selected[index]:
-            group.append(deepcopy(list(groups[index])[child_index]))
-        # The only source IDs label the removed title and the unreferenced group.
-        for element in result.iter():
-            require(element.get("id") in (None, "title", "word-reveal"), "Unexpected source ID")
-            element.attrib.pop("id", None)
-        output_children.extend(list(group))
-        strings.append(ET.tostring(result, encoding="unicode"))
+        root.remove(root[0])
+        root.attrib.pop("role", None)
+        root.attrib.pop("aria-labelledby", None)
+        root.set("class", "profile-readme__segment")
+        root.set("aria-hidden", "true")
+        root.set("focusable", "false")
+        require(not any("id" in node.attrib for node in root.iter()), "Unexpected source ID")
+        strings.append(ET.tostring(root, encoding="unicode"))
         counts.append({
-            "segment": SEGMENTS[index],
-            "viewBox": result.attrib["viewBox"],
-            "textNodes": len(list(result.iter(SVG + "text"))),
-            "animations": len(list(result.iter(SVG + "animate"))),
+            "segment": segment,
+            "viewBox": root.attrib["viewBox"],
+            "textNodes": len(list(root.iter(SVG + "text"))),
+            "animations": len(list(root.iter(SVG + "animate"))),
         })
-    # These full subtrees include every shape, text/font attribute, fill/stroke,
-    # and every animation timing. Partitioning must not change any of them.
-    require([signature(child) for child in output_children] == [signature(child) for child in original_children],
-            "Authored drawing or animation changed")
-    require(sum(count["textNodes"] for count in counts) == len(list(groups[0].iter(SVG + "text"))),
-            "Text lost or duplicated")
+
+    require(all(float(root.find(SVG + "rect").attrib["height"]) == previous_bottom for root in roots),
+            "ViewBoxes do not cover the full drawing")
     return strings, {"segments": counts, "sourceBytes": sum(path.stat().st_size for path in paths),
-                     "drawingAndAnimationsIdentical": True, "eachDrawingElementExactlyOnce": True,
                      "cutBoundaryChecksPassed": True}
 
 
