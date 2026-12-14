@@ -1386,7 +1386,7 @@ function renderRoomHotspots(
                Zertifikatsbereich wird ge&ouml;ffnet&nbsp;&hellip;
              </div>
              <iframe
-                src="/zertifikate/index.html?thema=${encodeURIComponent(snapshot.startFlow.activeCertificateTopicId)}&v=2026-09-26-theme-frames"
+                src="/zertifikate/index.html?thema=${encodeURIComponent(snapshot.startFlow.activeCertificateTopicId)}&v=2026-12-14-soc-level-1"
                 title="Zertifikate"
                 loading="eager"
                 referrerpolicy="no-referrer"

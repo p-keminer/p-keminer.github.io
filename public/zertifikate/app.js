@@ -109,6 +109,17 @@ const topics = [
         previewHeight: 691,
         verification: "https://tryhackme-certificates.s3-eu-west-1.amazonaws.com/THM-YFCEFKUBI6.pdf",
       },
+      {
+        title: "SOC Level 1 Learning Path",
+        issuer: "TryHackMe",
+        issued: "9. Oktober 2026",
+        credential: "THM-GXIJWD8ZMC",
+        source: "./nachweise/tryhackme/soc-level-1-2026.pdf",
+        preview: "./nachweise/tryhackme/soc-level-1-2026.png",
+        previewWidth: 975,
+        previewHeight: 691,
+        verification: "https://tryhackme-certificates.s3-eu-west-1.amazonaws.com/THM-GXIJWD8ZMC.pdf",
+      },
     ],
   },
   {
